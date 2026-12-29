@@ -1,0 +1,35 @@
+name: n8n watchdog
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # UTC 00/06/12/18 = 台北 08/14/20/02
+  workflow_dispatch: {}
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Space (keep awake)
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 -L "https://ibtrinews-n8n-free.hf.space/")
+          echo "ping http=$code"
+
+      - name: Check feed freshness, restart Space if stale
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          hour=$(date -u +%H)
+          if [ "$hour" -ge 6 ]; then echo "skip (only checks 00-05 UTC)"; exit 0; fi
+
+          latest=$(curl -s -H "Authorization: Bearer *** github.token }}" \
+            "https://api.github.com/repos/IB3News/ib3-news-feed/commits?per_page=1" \
+            | jq -r '.[0].commit.author.date')
+          age_h=$(( ( $(date -u +%s) - $(date -u -d "$latest" +%s) ) / 3600 ))
+          echo "latest feed commit: $latest (${age_h}h ago)"
+
+          if [ "$age_h" -lt 30 ]; then echo "fresh - no restart"; exit 0; fi
+
+          echo "stale -> restart Space"
+          curl -s -X POST -H "Authorization: Bearer $HF_TOKEN" \
+            "https://huggingface.co/api/spaces/IBTriNews/n8n-free/restart" \
+            -w "\nrestart http=%{http_code}\n"
