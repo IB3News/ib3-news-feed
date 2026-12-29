@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Ping Space (keep awake)
         run: |
@@ -25,7 +25,7 @@ jobs:
           hour=$(date -u +%H)
           if [ "$hour" -ge 6 ]; then echo "skip (only checks 00-05 UTC)"; exit 0; fi
 
-          latest=$(git log -1 --format=%cI)
+          latest=$(git log -1 --format=%cI -- '*_kr.md')
           echo "latest feed commit: $latest"
           age_h=$(( ( $(date -u +%s) - $(date -u -d "$latest" +%s) ) / 3600 ))
           echo "age: ${age_h}h"
