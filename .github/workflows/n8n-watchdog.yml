@@ -30,7 +30,7 @@ jobs:
           age_h=$(( ( $(date -u +%s) - $(date -u -d "$latest" +%s) ) / 3600 ))
           echo "age: ${age_h}h"
 
-          if [ "$age_h" -lt 30 ]; then echo "fresh - no restart"; exit 0; fi
+          if [ "$age_h" -lt 20 ]; then echo "fresh - no restart"; exit 0; fi
 
           echo "stale -> restart Space"
           curl -s -X POST -H "Authorization: Bearer $HF_TOKEN" \
