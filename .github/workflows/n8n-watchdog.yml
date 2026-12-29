@@ -9,6 +9,10 @@ jobs:
   watchdog:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - name: Ping Space (keep awake)
         run: |
           code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 -L "https://ibtrinews-n8n-free.hf.space/")
@@ -21,11 +25,10 @@ jobs:
           hour=$(date -u +%H)
           if [ "$hour" -ge 6 ]; then echo "skip (only checks 00-05 UTC)"; exit 0; fi
 
-          latest=$(curl -s -H "Authorization: Bearer *** github.token }}" \
-            "https://api.github.com/repos/IB3News/ib3-news-feed/commits?per_page=1" \
-            | jq -r '.[0].commit.author.date')
+          latest=$(git log -1 --format=%cI)
+          echo "latest feed commit: $latest"
           age_h=$(( ( $(date -u +%s) - $(date -u -d "$latest" +%s) ) / 3600 ))
-          echo "latest feed commit: $latest (${age_h}h ago)"
+          echo "age: ${age_h}h"
 
           if [ "$age_h" -lt 30 ]; then echo "fresh - no restart"; exit 0; fi
 
